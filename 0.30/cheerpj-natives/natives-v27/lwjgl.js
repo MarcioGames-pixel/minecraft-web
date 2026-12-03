@@ -2551,17 +2551,17 @@ __natives["Java_org_lwjgl_opengl_GL11_nglRenderMode"] = function(lib, mode)
 __natives["Java_org_lwjgl_opengl_LinuxDisplay_nCreateCursor"] = function() { return 1n; };
 __natives["Java_org_lwjgl_opengl_LinuxDisplay_nSetNativeCursor"] = function() { };
 __natives["Java_org_lwjgl_opengl_LinuxDisplay_nDestroyCursor"] = function() { };
-// (v47) diagnostico: registra as 3 primeiras chamadas de natives de mouse/cursor/janela/eventos (ajuda a achar travamentos)
+// (v49) diagnostico: depois de nWarpCursor, registra as proximas 120 chamadas de QUALQUER native (acha o que roda antes do erro)
+var __trace = 0;
 (function() {
-	const rx = /LinuxDisplay|LinuxMouse|LinuxEvent|Cursor|Pointer|Display_n|Mouse/;
 	for (const k of Object.keys(__natives)) {
-		if (!rx.test(k)) continue;
 		const f = __natives[k]; if (typeof f !== "function") continue;
-		let cnt = 0; const short = k.replace("Java_org_lwjgl_opengl_", "");
+		const short = k.replace("Java_org_lwjgl_", "");
+		const warp = /LinuxMouse_nWarpCursor/.test(k);
 		if (f.constructor && f.constructor.name === "AsyncFunction")
-			__natives[k] = async function(...a) { if (cnt++ < 3) console.log("[nat] " + short + " (async)"); return await f.apply(this, a); };
+			__natives[k] = async function(...a) { if (__trace > 0) { __trace--; console.log("[nat+] " + short + " (async)"); } return await f.apply(this, a); };
 		else
-			__natives[k] = function(...a) { if (cnt++ < 3) console.log("[nat] " + short); return f.apply(this, a); };
+			__natives[k] = function(...a) { if (warp && !__trace && !__natives.__warned) { __natives.__warned = true; __trace = 120; } if (__trace > 0) { __trace--; console.log("[nat+] " + short); } return f.apply(this, a); };
 	}
 })();
 console.log("[lwjgl.js] carregado OK (" + Object.keys(__natives).length + " funcoes)");
