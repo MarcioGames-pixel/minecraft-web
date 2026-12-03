@@ -2534,7 +2534,7 @@ glCanvas.addEventListener("webglcontextlost", () => console.error("[diag] WEBGL 
 // (v40) Modo de selecao (GL_SELECT) emulado em software: usado pelo Classic 0.0.15a para escolher o bloco/face sob a mira.
 // Cada glDrawArrays(GL_QUADS) feito em modo de selecao e recortado (coordenadas homogeneas) contra o volume de visao;
 // se sobra algum pedaco, grava um "hit" [nomes, zmin, zmax, nomes...] no buffer dado a glSelectBuffer.
-__natives["Java_org_lwjgl_opengl_GL11_nglSelectBuffer"] = function(lib, size, memPtr) { __sel.addr = Number(memPtr); __sel.size = size; };
+__natives["Java_org_lwjgl_opengl_GL11_nglSelectBuffer"] = async function(lib, size, buf, off) { __sel.addr = Number(await buf.address()) + (Number(off) || 0); __sel.size = size; };
 __natives["Java_org_lwjgl_opengl_GL11_nglInitNames"] = function() { __sel.names = []; };
 __natives["Java_org_lwjgl_opengl_GL11_nglPushName"] = function(lib, n) { __sel.names.push(n); };
 __natives["Java_org_lwjgl_opengl_GL11_nglPopName"] = function() { __sel.names.pop(); };
@@ -2560,19 +2560,6 @@ __natives["Java_org_lwjgl_opengl_LinuxDisplay_nDestroyCursor"] = function() { };
 	};
 	window.addEventListener("error", e => { try { console.log("[window.error] " + e.message + " @ " + e.filename + ":" + e.lineno); } catch (_) {} });
 	window.addEventListener("unhandledrejection", e => { try { console.log("[rejeicao] " + (e.reason && e.reason.stack || e.reason)); } catch (_) {} });
-})();
-// (v49) diagnostico: depois de nWarpCursor, registra as proximas 120 chamadas de QUALQUER native (acha o que roda antes do erro)
-var __trace = 0;
-(function() {
-	for (const k of Object.keys(__natives)) {
-		const f = __natives[k]; if (typeof f !== "function") continue;
-		const short = k.replace("Java_org_lwjgl_", "");
-		const warp = /LinuxMouse_nWarpCursor|LinuxDisplay_nCreateCursor/.test(k);
-		if (f.constructor && f.constructor.name === "AsyncFunction")
-			__natives[k] = async function(...a) { if (__trace > 0) { __trace--; console.log("[nat+] " + short + " (async)"); } return await f.apply(this, a); };
-		else
-			__natives[k] = function(...a) { if (warp && !__trace && !__natives.__warned) { __natives.__warned = true; __trace = 120; } if (__trace > 0) { __trace--; console.log("[nat+] " + short); } return f.apply(this, a); };
-	}
 })();
 console.log("[lwjgl.js] carregado OK (" + Object.keys(__natives).length + " funcoes)");
 export default __natives;
