@@ -2551,13 +2551,23 @@ __natives["Java_org_lwjgl_opengl_GL11_nglRenderMode"] = function(lib, mode)
 __natives["Java_org_lwjgl_opengl_LinuxDisplay_nCreateCursor"] = function() { return 1n; };
 __natives["Java_org_lwjgl_opengl_LinuxDisplay_nSetNativeCursor"] = function() { };
 __natives["Java_org_lwjgl_opengl_LinuxDisplay_nDestroyCursor"] = function() { };
+// (v50) mostra a pilha JS quando o CheerpJ reclama de 'await' ausente
+(function() {
+	const ce = console.error;
+	console.error = function(...a) {
+		try { if (String(a[0]).indexOf("await") >= 0) ce.call(console, "[pilha] " + new Error().stack); } catch (e) {}
+		return ce.apply(console, a);
+	};
+	window.addEventListener("error", e => { try { console.log("[window.error] " + e.message + " @ " + e.filename + ":" + e.lineno); } catch (_) {} });
+	window.addEventListener("unhandledrejection", e => { try { console.log("[rejeicao] " + (e.reason && e.reason.stack || e.reason)); } catch (_) {} });
+})();
 // (v49) diagnostico: depois de nWarpCursor, registra as proximas 120 chamadas de QUALQUER native (acha o que roda antes do erro)
 var __trace = 0;
 (function() {
 	for (const k of Object.keys(__natives)) {
 		const f = __natives[k]; if (typeof f !== "function") continue;
 		const short = k.replace("Java_org_lwjgl_", "");
-		const warp = /LinuxMouse_nWarpCursor/.test(k);
+		const warp = /LinuxMouse_nWarpCursor|LinuxDisplay_nCreateCursor/.test(k);
 		if (f.constructor && f.constructor.name === "AsyncFunction")
 			__natives[k] = async function(...a) { if (__trace > 0) { __trace--; console.log("[nat+] " + short + " (async)"); } return await f.apply(this, a); };
 		else
